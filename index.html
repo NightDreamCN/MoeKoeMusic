@@ -41,6 +41,10 @@
                 document.documentElement.classList.add(theme);
             }
         });
+
+        window.kugouapi = {
+            request: (path, payload) => tiny.api.call('requestKugouApi', { path, payload }),
+        }
     </script>
 </body>
 
