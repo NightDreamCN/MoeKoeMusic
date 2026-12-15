@@ -1,4 +1,5 @@
 import { createI18n } from 'vue-i18n';
+import ar from '../language/ar.json';
 import en from '../language/en.json';
 import ja from '../language/ja.json';
 import ko from '../language/ko.json';
@@ -8,6 +9,7 @@ import zh_TW from '../language/zh-TW.json';
 import { getSettings } from './settings';
 
 const messages = {
+  ar,
   en,
   ja,
   ko,
@@ -31,6 +33,7 @@ const getBrowserLocale = () => {
 const defaultLocale = (await getSettings()).language || getBrowserLocale();
 
 const i18n = createI18n({
+  legacy: false,
   locale: defaultLocale,
   fallbackLocale: 'zh-CN',
   messages,
