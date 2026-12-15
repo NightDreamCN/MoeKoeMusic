@@ -1,5 +1,6 @@
 import { ref, nextTick } from 'vue';
 import { get } from '../../utils/request';
+import { getSettings } from '@/utils/settings';
 
 export default function useLyricsHandler(t) {
     const lyricsData = ref([]);
@@ -51,7 +52,7 @@ export default function useLyricsHandler(t) {
 
         const requestId = ++activeLyricsRequestId;
         try {
-            const settings = JSON.parse(localStorage.getItem('settings') || '{}');
+            const settings = await getSettings();
             if (!showLyrics.value &&
                 (settings?.desktopLyrics !== 'on' && settings?.apiMode !== 'on' && settings?.statusBarLyrics !== 'on' && settings?.touchBar !== 'on')) {
                 return;

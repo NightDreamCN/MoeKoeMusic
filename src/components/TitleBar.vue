@@ -9,11 +9,16 @@
 </template>
 
 <script setup>
-const isElectron = typeof window !== 'undefined' && typeof window.electron !== 'undefined';
-const isMac = isElectron && window.electron.platform == 'darwin';
-const closeWindow = () => window.electron.ipcRenderer.send('window-control', 'close');
-const minimizeWindow = () => window.electron.ipcRenderer.send('window-control', 'minimize');
-const maximizeWindow = () => window.electron.ipcRenderer.send('window-control', 'maximize');
+import { getSettings } from '@/utils/settings';
+
+const isElectron = 'tiny' in window;
+const isMac = isElectron && tiny.system.isMacOS();
+const closeWindow = async () => {
+  const settings = await getSettings();
+  settings.minimizeToTray === 'on'? tiny.win.hide(): tiny.win.close();
+}
+const minimizeWindow = () => tiny.win.minimize();
+const maximizeWindow = () => tiny.win.zoom();
 </script>
 
 <style lang="scss" scoped>

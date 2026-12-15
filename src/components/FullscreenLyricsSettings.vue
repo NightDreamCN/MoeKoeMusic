@@ -88,6 +88,7 @@
 </template>
 
 <script setup>
+import { getSettings } from '@/utils/settings';
 import { computed, onMounted, ref } from 'vue';
 import { useI18n } from 'vue-i18n';
 
@@ -173,15 +174,8 @@ const updateSetting = (partialSettings) => {
     emit('change', settings);
 };
 
-onMounted(() => {
-    let savedSettings = {};
-    try {
-        savedSettings = JSON.parse(localStorage.getItem(storageKey) || '{}') || {};
-    } catch {
-        savedSettings = {};
-    }
-
-    const settings = normalizeSettings(savedSettings);
+onMounted(async () => {
+    const settings = await getSettings();
     emit('update:modelValue', settings);
     emit('change', settings);
 });

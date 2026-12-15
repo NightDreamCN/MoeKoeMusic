@@ -56,7 +56,7 @@
             </div>
             <div class="version-info">
                 <p>© MoeKoe Music</p>
-                <span v-if="appVersion">V{{ appVersion }} - {{ platform }}</span>
+                <span v-if="appVersion.web && appVersion.app">V{{ appVersion.web }}; Lite V{{ appVersion.app }} - {{ platform }}</span>
             </div>
         </div>
 
@@ -260,12 +260,12 @@ import { applyCustomFont, openHelpLink, requestMicrophonePermission } from '../u
 import { DEFAULT_API_BASE_URL, validateApiBaseUrl, testApiBaseUrl as testApiBaseUrlRequest } from '@/utils/apiBaseUrl';
 import { useSettingsConfig } from '@/config/settings';
 import { ONBOARDING_GUIDE_EVENT } from '@/config/onboardingGuide';
-import defaultSettings from '@/../electron/defaultSettings.json';
+import { getSettings } from '@/utils/settings';
 
 const MoeAuth = MoeAuthStore();
 const { t } = useI18n();
 const { proxy } = getCurrentInstance();
-const appVersion = ref('');
+const appVersion = reactive({ web: '', app: '' });
 const platform = ref('');
 const activeTab = ref(0);
 const defaultApiBaseUrl = DEFAULT_API_BASE_URL;
@@ -505,7 +505,7 @@ const shouldKeepSelectionOpen = (key) => {
 const getUnavailableSettingText = (item) => {
     const available = item?.available?.toLowerCase();
     if (!available) return '';
-    const currentPlatform = isElectron() ? window.electron.platform : 'web';
+    const currentPlatform = isElectron() ? tiny.system.os() : 'web';
     if (available === currentPlatform || available === 'client' && isElectron()) return '';
     return item.unavailableText || t('fei-ke-hu-duan-huan-jing-wu-fa-qi-yong');
 };
@@ -633,27 +633,26 @@ const selectFontOption = (option) => {
 };
 
 const isElectron = () => {
-    return typeof window !== 'undefined' && typeof window.electron !== 'undefined';
+    return 'tiny' in window;
 };
 const saveSettings = (additional = {}) => {
     const settingsToSave = Object.assign({}, Object.fromEntries(
         Object.entries(selectedSettings.value).map(([key, setting]) => [key, setting.value])
     ), additional);
     settingsToSave.shortcuts = shortcuts.value;
-    localStorage.setItem('settings', JSON.stringify(settingsToSave));
+    tiny.store.set('settings', settingsToSave);
     window.dispatchEvent(new CustomEvent('settings-change', {
         detail: { settings: settingsToSave }
     }));
-    isElectron() && window.electron.ipcRenderer.send('save-settings', JSON.parse(JSON.stringify(settingsToSave)));
 };
 
 const closeSelection = () => {
     isSelectionOpen.value = false;
 };
 
-onMounted(() => {
+onMounted(async () => {
     /** @type {typeof defaultSettings} */
-    const savedSettings = JSON.parse(localStorage.getItem('settings') || 'null') || defaultSettings;
+    const savedSettings = await getSettings();
 
     if (savedSettings) {
         if (savedSettings.apiBaseUrlMode === undefined) {
@@ -727,8 +726,14 @@ onMounted(() => {
         }, {});
     }
     if (isElectron()) {
-        appVersion.value = localStorage.getItem('version');
-        platform.value = window.electron.platform;
+        const { version } = await tiny.app.info();
+        appVersion.app = version;
+        appVersion.web = __VERSION__;
+
+        let os = tiny.system.os().split('');
+        os[0] = os[0].toUpperCase();
+        os = os.join('');
+        platform.value = os;
     } else {
         appVersion.value = __VERSION__ || '';
         platform.value = 'Web';
@@ -959,7 +964,7 @@ const displayShortcut = (key) => {
     if (!shortcuts.value?.[key]) return false;
     const keys = {
         'Meta': isElectron() ?
-            window?.electron.platform === 'darwin' ? '⌘' : '<i class="fab fa-windows"></i>' :
+            tiny.system.isMacOS() ? '⌘' : '<i class="fab fa-windows"></i>' :
             '⌘/<i class="fab fa-windows"></i>',
         'num0': 'Num0',
         'num1': 'Num1',
@@ -1081,7 +1086,7 @@ const validateShortcut = (shortcut) => {
 };
 
 // 修改 saveShortcuts 函数，添加检查
-const saveShortcuts = () => {
+const saveShortcuts = async () => {
     if (!isElectron()) {
         window.$modal.alert(t('fei-ke-hu-duan-huan-jing-wu-fa-qi-yong'));
         return;
@@ -1098,11 +1103,9 @@ const saveShortcuts = () => {
     }
 
     try {
-        let settingsToSave = JSON.parse(localStorage.getItem('settings')) || {};
+        const settingsToSave = await getSettings();
         settingsToSave.shortcuts = shortcuts.value;
-        localStorage.setItem('settings', JSON.stringify(settingsToSave));
-        window.electron.ipcRenderer.send('save-settings', JSON.parse(JSON.stringify(settingsToSave)));
-        window.electron.ipcRenderer.send('custom-shortcut');
+        tiny.store.set('settings', settingsToSave);
     } catch (error) {
         console.error('保存设置失败:', error);
         window.$modal.alert(t('bao-cun-she-zhi-shi-bai'));
@@ -1125,7 +1128,12 @@ const openResetConfirmation = async () => {
     const result = await window.$modal.confirm(t('ni-que-ren-hui-fu-chu-chang'));
     if (result) {
         localStorage.clear();
-        isElectron() && window.electron.ipcRenderer.send('clear-settings');
+        if(isElectron()) {
+            const promises = [];
+            const keys = Object.keys(await tiny.store.all());
+            keys.forEach((key) => promises.push(tiny.store.delete(key)));
+            await Promise.all(promises);
+        }
         window.$modal.alert(t('hui-fu-chu-chang-she-zhi-cheng-gong'));
     }
 };

@@ -8,7 +8,6 @@ import ModalPlugin from './plugins/ModalPlugin';
 import MessagePlugin from './plugins/MessagePlugin';
 import i18n from './utils/i18n';
 import '@/assets/themes/dark.scss';
-import { registerSW } from 'virtual:pwa-register'
 
 const app = createApp(App);
 const pinia = createPinia();
@@ -27,17 +26,6 @@ window.addEventListener('unhandledrejection', event => {
   console.error('未处理的 Promise 拒绝:', event.reason);
   // window.$modal.alert('系统错误');
 });
-
-if (!window.electron && !import.meta.env.DEV) {
-  registerSW({
-    onNeedRefresh() {
-      console.log('有新内容可用，请刷新页面')
-    },
-    onOfflineReady() {
-      console.log('应用已准备好离线工作')
-    }
-  })
-}
 
 app.use(pinia);
 app.use(router);

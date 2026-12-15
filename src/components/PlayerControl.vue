@@ -303,6 +303,7 @@ import {
     useHelpers,
     setAudioOutputDevice
 } from './player';
+import { getSettings } from '@/utils/settings';
 
 // 基础设置
 const queueList = ref(null);
@@ -452,7 +453,7 @@ let lastSentLyric = '';
 let lastSentTime = 0;
 
 // 节流处理的时间更新函数
-const updateCurrentTime = throttle(() => {
+const updateCurrentTime = throttle(async () => {
     currentTime.value = audio.currentTime;
     if (!isProgressDragging.value) {
         progressWidth.value = (currentTime.value / audio.duration) * 100;
@@ -463,7 +464,7 @@ const updateCurrentTime = throttle(() => {
         mediaSession.updatePositionState(audio.currentTime, audio.duration, currentSpeed.value);
     }
 
-    const savedConfig = JSON.parse(localStorage.getItem('settings') || '{}');
+    const savedConfig = await getSettings();
     const hasLyricsData = Array.isArray(lyricsData.value) && lyricsData.value.length > 0;
     
     const statusBarLyricsEnabled = savedConfig?.statusBarLyrics === 'on';
@@ -487,7 +488,7 @@ const updateCurrentTime = throttle(() => {
                 // 使用 JSON 序列化确保对象可以被克隆
                 try {
                     const lyricsPayload = hasLyricsData ? JSON.parse(JSON.stringify(lyricsData.value)) : [];
-                    window.electron.ipcRenderer.send('lyrics-data', {
+                    tiny.api.call('lycData', {
                         currentTime: audio.currentTime,
                         playing: playing.value,
                         lyricsData: lyricsPayload,
@@ -496,7 +497,7 @@ const updateCurrentTime = throttle(() => {
                     });
                 } catch (e) {
                     // 如果序列化失败，只发送必要的数据
-                    window.electron.ipcRenderer.send('lyrics-data', {
+                    tiny.api.call('lycData', {
                         currentTime: audio.currentTime,
                         playing: playing.value,
                         lyricsData: [],
@@ -522,10 +523,10 @@ const updateCurrentTime = throttle(() => {
             }
         }
         
-        if (isElectron() && audio.src && playing.value && window.electron.platform == 'darwin' && savedConfig?.touchBar == 'on') {
-            const currentLine = hasLyricsData ? getCurrentLineText(audio.currentTime) : '';
-            window.electron.ipcRenderer.send("update-current-lyrics", currentLine);
-        }
+        // if (isElectron() && audio.src && playing.value && window.electron.platform == 'darwin' && savedConfig?.touchBar == 'on') {
+        //     const currentLine = hasLyricsData ? getCurrentLineText(audio.currentTime) : '';
+        //     window.electron.ipcRenderer.send("update-current-lyrics", currentLine);
+        // }
     }
 
     if (!hasLyricsData && isElectron() && (desktopLyricsEnabled || statusBarLyricsEnabled || savedConfig?.apiMode === 'on')) {
@@ -1533,23 +1534,23 @@ const handleKeyDown = (event) => {
 
 // 初始化系统媒体快捷键
 const setupMediaShortcuts = () => {
-    if (!isElectron()) return;
+    // if (!isElectron()) return;
 
-    window.electron.ipcRenderer.on('play-previous-track', () => playSongFromQueue('previous'));
-    window.electron.ipcRenderer.on('play-next-track', () => playSongFromQueue('next'));
-    window.electron.ipcRenderer.on('volume-up', () => {
+    tiny.api.on('prev-track', () => playSongFromQueue('previous'));
+    tiny.api.on('next-track', () => playSongFromQueue('next'));
+    tiny.api.on('volume-up', () => {
         volume.value = Math.min(volume.value + 10, 100);
         changeVolume();
     });
-    window.electron.ipcRenderer.on('volume-down', () => {
+    tiny.api.on('volume-down', () => {
         volume.value = Math.max(volume.value - 10, 0);
         changeVolume();
     });
-    window.electron.ipcRenderer.on('toggle-play-pause', togglePlayPause);
-    window.electron.ipcRenderer.on('toggle-mute', toggleMute);
-    window.electron.ipcRenderer.on('toggle-like', () => playlistSelect.value.toLike());
-    window.electron.ipcRenderer.on('toggle-mode', togglePlaybackMode);
-    window.electron.ipcRenderer.on('url-params', async (_event, data) => {
+    tiny.api.on('toggle-play-pause', togglePlayPause);
+    tiny.api.on('toggle-mute', toggleMute);
+    tiny.api.on('toggle-like', () => playlistSelect.value.toLike());
+    tiny.api.on('toggle-mode', togglePlaybackMode);
+    tiny.api.on('url-params', async (_event, data) => {
         console.log('[PlayerControl] 接收到URL参数:', data);
 
         // 处理歌曲哈希参数
@@ -1725,13 +1726,13 @@ const searchSong = (songName) => {
 };
 
 // 组件挂载
-onMounted(() => {
+onMounted(async () => {
     console.log('[PlayerControl] 组件挂载');
 
     // 初始化音频设置
     audioController.initAudio();
 
-    const savedSettings = JSON.parse(localStorage.getItem('settings') || '{}');
+    const savedSettings = await getSettings();
     syncDesktopLyricsFont(savedSettings);
     setAudioOutputDeviceWatcherEnabled(savedSettings.pauseOnAudioOutputChange === 'on');
     void applyAudioOutputDevice(savedSettings.audioOutputDevice);
@@ -1941,14 +1942,14 @@ onUnmounted(() => {
 
     // 清理系统媒体快捷键
     if (isElectron()) {
-        window.electron.ipcRenderer.removeAllListeners('play-previous-track');
-        window.electron.ipcRenderer.removeAllListeners('play-next-track');
-        window.electron.ipcRenderer.removeAllListeners('volume-up');
-        window.electron.ipcRenderer.removeAllListeners('volume-down');
-        window.electron.ipcRenderer.removeAllListeners('toggle-play-pause');
-        window.electron.ipcRenderer.removeAllListeners('toggle-mute');
-        window.electron.ipcRenderer.removeAllListeners('toggle-like');
-        window.electron.ipcRenderer.removeAllListeners('toggle-mode');
+        tiny.api.off('play-previous-track');
+        tiny.api.off('play-next-track');
+        tiny.api.off('volume-up');
+        tiny.api.off('volume-down');
+        tiny.api.off('toggle-play-pause');
+        tiny.api.off('toggle-mute');
+        tiny.api.off('toggle-like');
+        tiny.api.off('toggle-mode');
     }
 
     // 清理键盘事件
