@@ -62,6 +62,7 @@ const cacheableRouteNames = new Set([
     'Index',
     'Share',
     'Discover',
+    'Radio',
     'Library',
     'Search',
     'RecommendedSearch',
@@ -190,7 +191,7 @@ onUnmounted(() => {
 });
 </script>
 
-<style>
+<style lang="scss">
 :root {
     /* 粉红色主色调 - 用于主要按钮、强调元素 */
     --primary-color: #FF69B4;

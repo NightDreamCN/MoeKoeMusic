@@ -124,6 +124,17 @@ export const createSettingSections = (t, actions = {}) => computed(() => [
                 label: '启动页'
             },
             {
+                key: 'showContinueBanner',
+                defaultValue: defaultSettings.showContinueBanner,
+                itemIcon: 'fas fa-broadcast-tower',
+                selectionTitle: t('ji-xu-shou-ting-heng-fu'),
+                options: [
+                    { displayText: t('da-kai'), value: 'on' },
+                    { displayText: t('guan-bi'), value: 'off' }
+                ],
+                label: t('ji-xu-shou-ting-heng-fu')
+            },
+            {
                 key: 'onboardingGuide',
                 itemIcon: 'fas fa-map',
                 label: '新手引导',
@@ -500,30 +511,25 @@ export const createSettingSections = (t, actions = {}) => computed(() => [
                 key: 'log',
                 selectAction: 'handleLogAction',
                 itemIcon: 'fas fa-file-lines',
-                selectionTitle: '日志',
+                selectionTitle: t('logs'),
                 options: [
-                    { displayText: '打开目录', value: 'open-path' },
-                    { displayText: '导出日志', value: 'export-log' },
+                    { displayText: t('logs-open-path'), value: 'open-path' },
+                    { displayText: t('logs-export'), value: 'export-log' },
                 ],
                 available: 'client',
-                label: '日志',
-                customText: '操作',
-                hidden: true
+                label: t('logs'),
+                customText: t('operate')
             },
             {
                 key: 'backgroundThrottling',
                 defaultValue: defaultSettings.backgroundThrottling,
                 itemIcon: 'fas fa-bolt',
-                selectionTitle: '禁用后台节流',
-                options: [
-                    { displayText: '打开', value: 'on' },
-                    { displayText: '关闭', value: 'off' }
-                ],
+                selectionTitle: t('disable-background-throttling'),
+                options: MoeKoeSwitchItemOptions(t),
                 available: 'client',
-                label: '禁用后台节流',
+                label: t('disable-background-throttling'),
                 showRefreshHint: true,
-                refreshHintText: '重启后生效',
-                hidden: true
+                refreshHintText: t('zhong-qi-hou-sheng-xiao')
             }
         ]
     }

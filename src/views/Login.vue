@@ -366,14 +366,10 @@ const checkQrStatus = async () => {
 <style lang="scss" scoped>
 .login-page {
   display: flex;
+  flex-wrap: wrap;
+  align-content: center;
   justify-content: center;
-  align-items: center;
-  position: relative;
-  width: 100%;
-  height: calc(100vh - 230px);
-  box-sizing: border-box;
-  padding: 24px;
-  overflow: hidden;
+  height: 80vh;
 }
 
 .login-container {
